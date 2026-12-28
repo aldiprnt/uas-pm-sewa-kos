@@ -1,4 +1,4 @@
 BHK,Size,Bathroom,Furnishing Status,City,actual_rent,pred_rent,abs_error
-2,1100,2,Unfurnished,Bangalore,16000,32010.94,16010.94
-2,800,2,Furnished,Chennai,12000,19488.74,7488.74
-2,518,2,Semi-Furnished,Mumbai,28000,64878.4,36878.4
+2,1100,2,Unfurnished,Bangalore,16000,16813.62,813.62
+2,800,2,Furnished,Chennai,12000,15226.13,3226.13
+2,518,2,Semi-Furnished,Mumbai,28000,37340.23,9340.23

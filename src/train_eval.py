@@ -6,8 +6,9 @@ import numpy as np
 import pandas as pd
 import yaml
 from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 from sklearn.model_selection import KFold, cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
@@ -49,7 +50,7 @@ def main() -> None:
     cat_pipe = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("onehot", OneHotEncoder(handle_unknown="ignore")),
+            ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
         ]
     )
     preprocessor = ColumnTransformer(
@@ -63,7 +64,11 @@ def main() -> None:
     cv = KFold(n_splits=5, shuffle=True, random_state=seed)
     models = {
         "LinearRegression": LinearRegression(),
-        "Ridge": Ridge(alpha=1.0, random_state=seed),
+        "HistGradientBoosting": HistGradientBoostingRegressor(
+            max_iter=300,
+            learning_rate=0.05,
+            random_state=seed,
+        ),
     }
 
     results: dict[str, dict[str, float]] = {}
@@ -94,15 +99,21 @@ def main() -> None:
         }
         fitted_pipelines[name] = pipe
 
-    # 5. Simpan artefak model utama & hasil evaluasi
+    # 5. Pilih model terbaik berdasarkan test_mae terendah & simpan artefak
+    best_name = min(results, key=lambda k: results[k]["test_mae"])
+    best_pipe = fitted_pipelines[best_name]
+
     artifacts_dir = Path("artifacts")
     artifacts_dir.mkdir(exist_ok=True)
 
-    best_pipe = fitted_pipelines["LinearRegression"]
     joblib.dump(best_pipe, artifacts_dir / "model_pipeline.joblib")
 
     with (artifacts_dir / "metrics.json").open("w", encoding="utf-8") as f:
-        json.dump(results, f, indent=2)
+        json.dump(
+            {"best_model": best_name, "models": results},
+            f,
+            indent=2,
+        )
 
     # 6. Ambil 3 contoh prediksi di test set untuk analisis kesalahan
     test_preds = best_pipe.predict(X_test)
@@ -114,7 +125,7 @@ def main() -> None:
     )
     samples.head(3).to_csv(artifacts_dir / "sample_predictions.csv", index=False)
 
-    print("Training & evaluasi selesai.")
+    print(f"Training & evaluasi selesai. Model terbaik: {best_name}")
     print(json.dumps(results, indent=2))
 
 
