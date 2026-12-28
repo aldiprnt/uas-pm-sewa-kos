@@ -13,7 +13,7 @@ Kelanjutan dari proyek UTS oleh **Kadek Aldi Pranata** (NIM: `2413231026`, S1 In
 
 ## Reproducibility (`seed=42`)
 - Seed `42` dipakai di `config.yaml` untuk `train_test_split` (80/20) dan 5-fold `KFold`.
-- `SimpleImputer`, `StandardScaler`, dan `OneHotEncoder` berada di `Pipeline` & `ColumnTransformer` (di-`fit` hanya pada data `train`).
+- `SimpleImputer`, `StandardScaler`, dan `OneHotEncoder` (`sparse_output=False`) berada di `Pipeline` & `ColumnTransformer` (di-`fit` hanya pada data `train`).
 
 ## Cara Menjalankan
 1. Masuk ke folder `uas-pm-sewa-kos`.
@@ -24,8 +24,10 @@ Kelanjutan dari proyek UTS oleh **Kadek Aldi Pranata** (NIM: `2413231026`, S1 In
 ## Hasil Evaluasi (`seed=42`)
 | Model | CV MAE (5-Fold) | Test MAE | Test RMSE | Test R2 |
 | :--- | :---: | :---: | :---: | :---: |
-| LinearRegression (utama) | 23,203.37 | 22,228.29 | 43,706.62 | 0.5207 |
-| Ridge (pembanding) | 23,193.89 | 22,219.43 | 43,708.06 | 0.5206 |
+| LinearRegression (baseline) | 23,203.37 | 22,228.29 | 43,706.62 | 0.5207 |
+| HistGradientBoosting (terbaik) | 15,000.83 | 14,174.86 | 40,878.11 | 0.5807 |
+
+Model terbaik yang disimpan ke `artifacts/model_pipeline.joblib`: **HistGradientBoosting** (berdasarkan `test_mae` terendah).
 
 ## Struktur Folder
 `src/train_eval.py`, `config.yaml`, `requirements.txt`, `data/`, `artifacts/`, `presentation/`, `report/`.
