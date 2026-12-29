@@ -2,6 +2,9 @@ import json
 from pathlib import Path
 
 import joblib
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import yaml
@@ -13,6 +16,68 @@ from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_err
 from sklearn.model_selection import KFold, cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+
+def save_eval_chart(results: dict[str, dict[str, float]], out_path: Path) -> None:
+    model_keys = list(results.keys())
+    labels = [
+        f"{m}\n(Terbaik)" if m == min(results, key=lambda k: results[k]["test_mae"]) else f"{m}\n(Baseline)"
+        for m in model_keys
+    ]
+    cv_mae = [results[m]["cv_mae"] for m in model_keys]
+    test_mae = [results[m]["test_mae"] for m in model_keys]
+    test_rmse = [results[m]["test_rmse"] for m in model_keys]
+    test_r2 = [results[m]["test_r2"] for m in model_keys]
+
+    fig, axes = plt.subplots(1, 2, figsize=(8.2, 3.2), dpi=240)
+    fig.patch.set_facecolor("#F8FAFC")
+
+    # Panel 1: Error metrik (MAE & RMSE)
+    x = np.arange(len(model_keys))
+    width = 0.25
+    ax1 = axes[0]
+    ax1.set_facecolor("#F8FAFC")
+    ax1.bar(x - width, cv_mae, width, label="CV MAE", color="#94A3B8")
+    ax1.bar(x, test_mae, width, label="Test MAE", color="#2563EB")
+    ax1.bar(x + width, test_rmse, width, label="Test RMSE", color="#0F172A")
+    ax1.set_title("Error Metrik (Lebih Rendah = Lebih Baik)", fontsize=9.5, fontweight="bold", color="#0F172A", pad=8)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(labels, fontsize=8, color="#1E293B")
+    ax1.set_ylabel("Nilai Error", fontsize=8.5, color="#334155")
+    ax1.grid(axis="y", linestyle="--", alpha=0.4, color="#CBD5E1")
+    ax1.set_axisbelow(True)
+    ax1.spines["top"].set_visible(False)
+    ax1.spines["right"].set_visible(False)
+    ax1.legend(frameon=False, fontsize=7.5, loc="upper right")
+    ax1.set_ylim(0, max(test_rmse) * 1.2)
+
+    # Panel 2: Test R2
+    ax2 = axes[1]
+    ax2.set_facecolor("#F8FAFC")
+    bars_r2 = ax2.bar(labels, test_r2, width=0.48, color=["#94A3B8", "#0EA5E9"])
+    ax2.set_title("Test R² (Lebih Tinggi = Lebih Baik)", fontsize=9.5, fontweight="bold", color="#0F172A", pad=8)
+    ax2.set_ylabel("R² Score", fontsize=8.5, color="#334155")
+    ax2.set_ylim(0, max(test_r2) * 1.25)
+    ax2.tick_params(axis="x", labelsize=8)
+    ax2.grid(axis="y", linestyle="--", alpha=0.4, color="#CBD5E1")
+    ax2.set_axisbelow(True)
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_visible(False)
+    for bar, val in zip(bars_r2, test_r2):
+        ax2.text(
+            bar.get_x() + bar.get_width() / 2,
+            val + 0.02,
+            f"{val:.4f}",
+            ha="center",
+            va="bottom",
+            fontsize=8.5,
+            fontweight="bold",
+            color="#0F172A",
+        )
+
+    plt.tight_layout(pad=1.2)
+    plt.savefig(out_path, dpi=240, facecolor="#F8FAFC")
+    plt.close(fig)
 
 
 def main() -> None:
@@ -115,7 +180,10 @@ def main() -> None:
             indent=2,
         )
 
-    # 6. Ambil 3 contoh prediksi di test set untuk analisis kesalahan
+    # 6. Simpan grafik evaluasi (sesuai Slide 4 PPT)
+    save_eval_chart(results, artifacts_dir / "eval_chart.png")
+
+    # 7. Ambil 3 contoh prediksi di test set untuk analisis kesalahan
     test_preds = best_pipe.predict(X_test)
     samples = X_test.copy()
     samples["actual_rent"] = y_test.values
@@ -126,6 +194,7 @@ def main() -> None:
     samples.head(3).to_csv(artifacts_dir / "sample_predictions.csv", index=False)
 
     print(f"Training & evaluasi selesai. Model terbaik: {best_name}")
+    print("Grafik disimpan ke: artifacts/eval_chart.png")
     print(json.dumps(results, indent=2))
 
 
